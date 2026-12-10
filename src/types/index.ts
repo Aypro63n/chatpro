@@ -81,6 +81,7 @@ export interface Conversation {
     timestamp: number;
     createdAt?: number;
     type: MessageType;
+    deleted?: boolean;
   } | null;
   updatedAt: number; // timestamp ms
   createdAt: number;

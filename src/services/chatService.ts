@@ -35,6 +35,7 @@ import {
   AuditLog,
   GLOBAL_CHAT_ID
 } from '../types';
+import { sanitizeMessageText } from '../lib/utils';
 
 export const getGlobalChatConversation = (): Conversation => ({
   id: GLOBAL_CHAT_ID,
@@ -230,8 +231,8 @@ export const sendMessage = async (
     senderPhoto: sender.photoURL || '',
     senderPhotoURL: sender.photoURL || '',
     type,
-    text: content.trim(),
-    content: content.trim(),
+    text: sanitizeMessageText(content),
+    content: sanitizeMessageText(content),
     mediaUrl: options.mediaUrl || '',
     fileName: options.fileName || '',
     fileSize: options.fileSize || 0,

@@ -1,6 +1,0 @@
-{
-  "summary":  "Implementation plan for migrating chat image uploads from Firebase Storage to Cloudinary using a secure server-side signature endpoint in server.ts and direct browser uploads with 0-100% progress.",
-  "updatedAt":  "2026-11-08T07:26:57.310367407Z",
-  "requestFeedback":  true,
-  "userFacing":  true
-}

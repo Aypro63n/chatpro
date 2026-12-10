@@ -107,7 +107,28 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     } catch (err: any) { if (err.code === 'auth/email-already-in-use') throw new Error('An account with this email already exists.'); if (err.code === 'auth/weak-password') throw new Error('Password should be at least 6 characters.'); throw new Error(err.message || 'Registration failed.'); }
   };
 
-  const loginWithGoogle = async () => { const provider = new GoogleAuthProvider(); try { await signInWithPopup(auth, provider); } catch (err: any) { if (['auth/popup-blocked', 'auth/popup-closed-by-user', 'auth/cancelled-popup-request'].includes(err.code)) { await signInWithRedirect(auth, provider); } else throw new Error(err.message || 'Google sign in failed.'); } };
+  const loginWithGoogle = async () => {
+    const provider = new GoogleAuthProvider();
+    try {
+      await signInWithPopup(auth, provider);
+    } catch (err: any) {
+      if (err.code === 'auth/unauthorized-domain' || (err.message && err.message.includes('unauthorized-domain'))) {
+        throw new Error('Google sign-in is not authorized for this domain in Firebase Console. Please add this domain to Firebase Authentication Authorized Domains, or sign in instantly with Email/Password or Guest mode.');
+      }
+      if (['auth/popup-blocked', 'auth/popup-closed-by-user', 'auth/cancelled-popup-request'].includes(err.code)) {
+        try {
+          await signInWithRedirect(auth, provider);
+        } catch (redirErr: any) {
+          if (redirErr.code === 'auth/unauthorized-domain' || (redirErr.message && redirErr.message.includes('unauthorized-domain'))) {
+            throw new Error('Google sign-in is not authorized for this domain in Firebase Console. Please add this domain to Firebase Authentication Authorized Domains, or sign in instantly with Email/Password or Guest mode.');
+          }
+          throw new Error(redirErr.message || 'Google sign in failed.');
+        }
+      } else {
+        throw new Error(err.message || 'Google sign in failed.');
+      }
+    }
+  };
   const loginAnonymously = async () => { try { await signInAnonymously(auth); } catch (err: any) { if (err.code === 'auth/operation-not-allowed') throw new Error('Anonymous authentication is disabled. Enable it in Firebase or use Google / Email sign-in.'); throw new Error(err.message || 'Guest sign-in failed.'); } };
   const logout = async () => { if (currentUser) await setPresence(currentUser.uid, 'offline'); await signOut(auth); setUserProfile(null); setCurrentUser(null); };
   const resetPassword = async (email: string) => { try { await sendPasswordResetEmail(auth, email.trim()); } catch (err: any) { if (err.code === 'auth/user-not-found') throw new Error('No account found with this email.'); throw new Error('Failed to send password reset email.'); } };

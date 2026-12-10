@@ -5,6 +5,7 @@ import { AuthModal } from "./components/AuthModal";
 import { LandingPage } from "./components/LandingPage";
 import { LegalPage } from "./components/LegalPage";
 import { NotFound } from "./components/NotFound";
+import LiquidGlassDemo from "./components/liquid-glass-demo";
 
 export default function App() {
   const { currentUser, loading } = useAuth();
@@ -33,7 +34,22 @@ export default function App() {
 
   if (route === "/privacy") return <LegalPage kind="privacy" onHome={() => navigate("/")} />;
   if (route === "/terms") return <LegalPage kind="terms" onHome={() => navigate("/")} />;
-  if (route !== "/" && route !== "/chat") return <NotFound />;
+  if (route === "/glass-demo") {
+    return (
+      <div className="relative min-h-screen bg-neutral-900 text-white">
+        <div className="absolute top-4 left-4 z-50">
+          <button
+            onClick={() => navigate("/")}
+            className="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/20 backdrop-blur-md text-xs font-semibold transition-colors cursor-pointer"
+          >
+            ← Back to Home
+          </button>
+        </div>
+        <LiquidGlassDemo />
+      </div>
+    );
+  }
+  if (route !== "/" && route !== "/chat" && route !== "/glass-demo") return <NotFound />;
 
   if (currentUser) return <ChatLayout />;
 
