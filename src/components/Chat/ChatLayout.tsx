@@ -120,7 +120,7 @@ const MessageSkeleton = () => (
   </div>
 );
 
-export const ChatLayout: React.FC = () => {
+export const ChatLayout: React.FC<{ onOpenHackMode: () => void }> = ({ onOpenHackMode }) => {
   const { currentUser, userProfile, isOwner, isAdmin, isMaintainer, isOnline } = useAuth();
   const { theme, toggleTheme } = useTheme();
 
@@ -606,6 +606,14 @@ export const ChatLayout: React.FC = () => {
   const handleSendMessage = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
     if (!inputText.trim() || !userProfile || sendingMessage) return;
+
+    if (inputText.trim() === 'hack1337' && !editingMessageState) {
+      setInputText('');
+      setSendError(null);
+      localStorage.removeItem(`chat_draft_${activeConversation.id}`);
+      onOpenHackMode();
+      return;
+    }
 
     // Rate limiting & character cap protection
     const now = Date.now();

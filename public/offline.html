@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#0B141A" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <title>ChatPro · Offline</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        font-family: system-ui, sans-serif;
+        background: #0b141a;
+        color: #e9edef;
+      }
+
+      * { box-sizing: border-box; }
+
+      body {
+        min-height: 100vh;
+        min-height: 100dvh;
+        margin: 0;
+        display: grid;
+        place-items: center;
+        padding: max(24px, env(safe-area-inset-top)) 24px max(24px, env(safe-area-inset-bottom));
+        text-align: center;
+      }
+
+      main { max-width: 24rem; }
+
+      .globe {
+        width: 64px;
+        height: 64px;
+        margin: 0 auto 24px;
+        color: #3b82f6;
+      }
+
+      h1 {
+        margin: 0 0 10px;
+        font-size: 1.25rem;
+        font-weight: 650;
+      }
+
+      p {
+        margin: 0;
+        color: #aebac1;
+        font-size: 0.9rem;
+        line-height: 1.55;
+      }
+
+      button {
+        min-height: 48px;
+        margin-top: 24px;
+        padding: 0 24px;
+        border: 1px solid #3b82f6;
+        border-radius: 999px;
+        background: #3b82f6;
+        color: #fff;
+        font: inherit;
+        font-weight: 600;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <svg class="globe" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+        <circle cx="32" cy="32" r="28" fill="currentColor" fill-opacity=".12" stroke="currentColor" stroke-width="2" />
+        <path d="M4 32h56M32 4c8 8 12 18 12 28S40 52 32 60C24 52 20 42 20 32S24 12 32 4Z" stroke="currentColor" stroke-width="2" />
+        <path d="M10 19h44M10 45h44" stroke="currentColor" stroke-width="1.5" opacity=".8" />
+      </svg>
+      <h1>You're offline - retrying...</h1>
+      <p>ChatPro will reopen automatically when your connection is back.</p>
+      <button type="button" id="retry">Retry now</button>
+    </main>
+    <script>
+      const retryButton = document.getElementById('retry');
+
+      const retryWhenOnline = async () => {
+        if (!navigator.onLine) return;
+
+        try {
+          const response = await fetch('/', { method: 'HEAD', cache: 'no-store' });
+          if (response.ok) window.location.replace('/');
+        } catch {
+          // A failed probe is expected while connectivity is unavailable.
+        }
+      };
+
+      window.addEventListener('online', retryWhenOnline);
+      retryButton.addEventListener('click', retryWhenOnline);
+      window.setInterval(retryWhenOnline, 5000);
+    </script>
+  </body>
+</html>
