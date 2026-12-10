@@ -6,10 +6,12 @@ import { LandingPage } from "./components/LandingPage";
 import { LegalPage } from "./components/LegalPage";
 import { NotFound } from "./components/NotFound";
 import LiquidGlassDemo from "./components/liquid-glass-demo";
+import { HackMode } from "./components/HackMode";
 
 export default function App() {
   const { currentUser, loading } = useAuth();
   const [authOpen, setAuthOpen] = useState(false);
+  const [hackModeOpen, setHackModeOpen] = useState(false);
   const [route, setRoute] = useState(() => window.location.pathname);
 
   useEffect(() => {
@@ -51,7 +53,14 @@ export default function App() {
   }
   if (route !== "/" && route !== "/chat" && route !== "/glass-demo") return <NotFound />;
 
-  if (currentUser) return <ChatLayout />;
+  if (currentUser) {
+    return (
+      <>
+        <ChatLayout onOpenHackMode={() => setHackModeOpen(true)} />
+        <HackMode open={hackModeOpen} onClose={() => setHackModeOpen(false)} />
+      </>
+    );
+  }
 
   return (
     <>
@@ -60,11 +69,13 @@ export default function App() {
         isOpen={authOpen}
         onClose={() => setAuthOpen(false)}
         initialMode="login"
+        onOpenHackMode={() => setHackModeOpen(true)}
         onSuccess={() => {
           setAuthOpen(false);
           navigate('/chat');
         }}
       />
+      <HackMode open={hackModeOpen} onClose={() => setHackModeOpen(false)} />
     </>
   );
 }

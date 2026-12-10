@@ -1,16 +1,18 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { AlertCircle, Check, Eye, EyeOff, Loader2, Lock, Mail, UserX, X, ArrowRight } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 
 interface AuthModalProps {
   isOpen: boolean;
   onClose: () => void;
+  onOpenHackMode?: () => void;
   initialMode?: 'login' | 'register';
   onSuccess?: () => void;
 }
 
-export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, initialMode = 'login', onSuccess }) => {
+export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, onOpenHackMode, initialMode = 'login', onSuccess }) => {
   const { loginWithEmail, registerWithEmail, loginWithGoogle, loginAnonymously, resetPassword } = useAuth();
+  const logoTapTimesRef = useRef<number[]>([]);
   const [mode, setMode] = useState<'login' | 'register' | 'forgot'>(initialMode);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -32,6 +34,22 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, initialMo
   const complete = () => {
     onClose();
     onSuccess?.();
+  };
+
+  const handleBrandLogoTap = () => {
+    if (mode !== 'login' || !onOpenHackMode) {
+      logoTapTimesRef.current = [];
+      return;
+    }
+
+    const now = Date.now();
+    logoTapTimesRef.current = logoTapTimesRef.current.filter((tapTime) => now - tapTime < 900);
+    logoTapTimesRef.current.push(now);
+
+    if (logoTapTimesRef.current.length >= 3) {
+      logoTapTimesRef.current = [];
+      onOpenHackMode();
+    }
   };
 
   const handleSubmit = async (event: React.FormEvent) => {
@@ -141,6 +159,14 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, initialMo
           </button>
 
           <div>
+            <button
+              type="button"
+              aria-label="ChatPro logo"
+              onClick={handleBrandLogoTap}
+              className="mb-4 grid h-10 w-10 place-items-center rounded-lg bg-zinc-900 text-sm font-bold text-white dark:bg-white dark:text-black"
+            >
+              C
+            </button>
             <div className="mb-6">
               <h1 id="auth-title" className="text-2xl font-bold tracking-tight text-zinc-900 dark:text-white">
                 {mode === 'forgot' ? 'Reset password' : mode === 'register' ? 'Create account' : 'Sign in'}
