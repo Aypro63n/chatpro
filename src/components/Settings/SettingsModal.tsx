@@ -20,6 +20,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
   const [showOnlineStatus, setShowOnlineStatus] = useState(userProfile?.showOnlineStatus !== false);
   const [readReceipts, setReadReceipts] = useState(userProfile?.readReceipts !== false);
   const [saving, setSaving] = useState(false);
+  const [loggingOut, setLoggingOut] = useState(false);
   const [savedSuccess, setSavedSuccess] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [resetSent, setResetSent] = useState(false);
@@ -61,6 +62,19 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
     }
   };
 
+  const handleLogout = async () => {
+    setLoggingOut(true);
+    setError(null);
+    try {
+      await logout();
+      onClose();
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Failed to sign out. Please try again.');
+    } finally {
+      setLoggingOut(false);
+    }
+  };
+
   const tabs = [
     ['account', User, 'Account'],
     ['appearance', Palette, 'Appearance'],
@@ -99,14 +113,12 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
           </div>
           <button
             type="button"
-            onClick={() => {
-              void logout();
-              onClose();
-            }}
-            className="hidden md:flex items-center gap-2 px-3 py-2 text-xs font-semibold text-red-600 dark:text-red-400 text-left hover:bg-red-50 dark:hover:bg-red-950/30 rounded-xl transition-colors"
+            onClick={handleLogout}
+            disabled={loggingOut}
+            className="flex items-center gap-2 mt-4 md:mt-0 px-3 py-2 text-xs font-semibold text-red-600 dark:text-red-400 text-left hover:bg-red-50 dark:hover:bg-red-950/30 rounded-xl transition-colors disabled:cursor-wait"
           >
             <LogOut className="w-4 h-4" />
-            Sign out
+            {loggingOut ? 'Signing out…' : 'Sign out'}
           </button>
         </div>
 
