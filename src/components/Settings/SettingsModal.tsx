@@ -11,7 +11,7 @@ interface SettingsModalProps {
 
 export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose }) => {
   const { userProfile, updateProfileData, resetPassword, logout, currentUser } = useAuth();
-  const { theme, toggleTheme } = useTheme();
+  const { theme, toggleTheme, potatoMode, togglePotatoMode } = useTheme();
   const [activeTab, setActiveTab] = useState<'account' | 'appearance' | 'privacy' | 'security'>('account');
   const [displayName, setDisplayName] = useState(userProfile?.displayName || '');
   const [username, setUsername] = useState(userProfile?.username || '');
@@ -205,6 +205,24 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
                   className="px-4 py-2 bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 border border-zinc-300 dark:border-zinc-700 text-xs font-semibold text-zinc-900 dark:text-white rounded-xl transition-colors"
                 >
                   {theme === 'dark' ? 'Use light mode' : 'Use dark mode'}
+                </button>
+              </div>
+
+              <div className="flex items-center justify-between pt-4 border-t border-zinc-200 dark:border-zinc-800">
+                <div>
+                  <h4 className="text-sm font-bold text-zinc-900 dark:text-white">🥔 Potato Mode (Low-End Device)</h4>
+                  <p className="text-xs text-zinc-500">Disables all animations, blur effects, and shadows for maximum speed.</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={togglePotatoMode}
+                  className={`px-4 py-2 border text-xs font-semibold rounded-xl transition-colors ${
+                    potatoMode
+                      ? 'bg-amber-500 text-black border-amber-600 font-bold'
+                      : 'bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 border-zinc-300 dark:border-zinc-700 text-zinc-900 dark:text-white'
+                  }`}
+                >
+                  {potatoMode ? 'Potato Mode: ON 🥔' : 'Potato Mode: OFF'}
                 </button>
               </div>
             </div>

@@ -397,6 +397,21 @@ export const GradientASCII: React.FC<GradientASCIIProps> = ({
     fragmentShaderSource,
   ]);
 
+  const isMobile = typeof window !== 'undefined' && window.innerWidth < 768;
+
+  if (isMobile) {
+    return (
+      <div 
+        className={`gradient-ascii-container ${className}`} 
+        style={{ 
+          background: 'radial-gradient(circle at 50% 30%, rgba(0,149,246,0.3) 0%, rgba(2,12,27,0.8) 70%, #000000 100%)',
+          pointerEvents: 'none',
+          touchAction: 'pan-y'
+        }} 
+      />
+    );
+  }
+
   return (
     <div className={`gradient-ascii-container ${className}`}>
       <canvas ref={canvasRef} className="gradient-ascii-canvas" />

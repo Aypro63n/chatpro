@@ -45,7 +45,8 @@ import {
   Sun,
   Moon,
   Share2,
-  Copy
+  Copy,
+  Bell
 } from 'lucide-react';
 import {
   collection,
@@ -55,6 +56,9 @@ import {
   onSnapshot,
   doc,
   updateDoc,
+  setDoc,
+  getDoc,
+  addDoc,
   limit,
   limitToLast
 } from 'firebase/firestore';
@@ -256,16 +260,140 @@ export const ChatLayout: React.FC<{ onOpenHackMode: () => void }> = ({ onOpenHac
     }
   };
 
-  // Call feature state
+  // Call feature state & WebRTC signaling
   const [activeCall, setActiveCall] = useState<{
     type: 'audio' | 'video';
     partnerName: string;
     partnerAvatar: string;
     startTime: number;
   } | null>(null);
+  const [incomingCall, setIncomingCall] = useState<{
+    callId: string;
+    callerName: string;
+    callerAvatar: string;
+    type: 'audio' | 'video';
+    offer: any;
+  } | null>(null);
+
   const [callMuted, setCallMuted] = useState(false);
   const [callVideoOff, setCallVideoOff] = useState(false);
   const [callDuration, setCallDuration] = useState(0);
+  const localStreamRef = useRef<MediaStream | null>(null);
+  const pcRef = useRef<RTCPeerConnection | null>(null);
+
+  const ICE_SERVERS = {
+    iceServers: [{ urls: 'stun:stun.l.google.com:19302' }]
+  };
+
+  // Listen for incoming calls
+  useEffect(() => {
+    if (!currentUser) return;
+    const q = query(
+      collection(db, 'calls'),
+      where('calleeId', '==', currentUser.uid),
+      where('status', '==', 'ringing')
+    );
+    const unsubscribe = onSnapshot(q, (snapshot) => {
+      snapshot.forEach((docSnap) => {
+        const data = docSnap.data();
+        if (!activeCall && !incomingCall) {
+          setIncomingCall({
+            callId: docSnap.id,
+            callerName: data.callerName,
+            callerAvatar: data.callerAvatar,
+            type: data.type,
+            offer: data.offer
+          });
+          playNotificationChime();
+        }
+      });
+    });
+    return () => unsubscribe();
+  }, [currentUser, activeCall, incomingCall]);
+
+  const handleAcceptCall = async () => {
+    if (!incomingCall || !currentUser) return;
+    const { callId, type, offer } = incomingCall;
+    setIncomingCall(null);
+
+    setActiveCall({
+      type,
+      partnerName: incomingCall.callerName,
+      partnerAvatar: incomingCall.callerAvatar,
+      startTime: Date.now()
+    });
+
+    try {
+      const pc = new RTCPeerConnection(ICE_SERVERS);
+      pcRef.current = pc;
+
+      pc.ontrack = (event) => {
+        const remoteVideo = document.getElementById('remote-call-video') as HTMLVideoElement;
+        if (remoteVideo && event.streams[0]) {
+          remoteVideo.srcObject = event.streams[0];
+        }
+      };
+
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true, video: type === 'video' });
+      localStreamRef.current = stream;
+      stream.getTracks().forEach(track => pc.addTrack(track, stream));
+
+      const localVideo = document.getElementById('active-call-video') as HTMLVideoElement;
+      if (localVideo) localVideo.srcObject = stream;
+
+      await pc.setRemoteDescription(new RTCSessionDescription(offer));
+      const answer = await pc.createAnswer();
+      await pc.setLocalDescription(answer);
+
+      await updateDoc(doc(db, 'calls', callId), {
+        answer: { type: answer.type, sdp: answer.sdp },
+        status: 'connected'
+      });
+    } catch (err) {
+      console.error('Error accepting call:', err);
+    }
+  };
+
+  const handleDeclineCall = async () => {
+    if (!incomingCall) return;
+    try {
+      await updateDoc(doc(db, 'calls', incomingCall.callId), { status: 'rejected' });
+    } catch (e) {}
+    setIncomingCall(null);
+  };
+
+  useEffect(() => {
+    if (activeCall) {
+      navigator.mediaDevices.getUserMedia({
+        audio: true,
+        video: activeCall.type === 'video'
+      }).then((stream) => {
+        localStreamRef.current = stream;
+        const videoEl = document.getElementById('active-call-video') as HTMLVideoElement;
+        if (videoEl) {
+          videoEl.srcObject = stream;
+        }
+      }).catch((err) => {
+        console.warn('Camera/mic access error:', err);
+      });
+    } else {
+      if (localStreamRef.current) {
+        localStreamRef.current.getTracks().forEach(t => t.stop());
+        localStreamRef.current = null;
+      }
+      if (pcRef.current) {
+        pcRef.current.close();
+        pcRef.current = null;
+      }
+    }
+  }, [activeCall]);
+
+  useEffect(() => {
+    if (localStreamRef.current) {
+      localStreamRef.current.getAudioTracks().forEach(t => { t.enabled = !callMuted; });
+      localStreamRef.current.getVideoTracks().forEach(t => { t.enabled = !callVideoOff; });
+    }
+  }, [callMuted, callVideoOff]);
 
   useEffect(() => {
     let timer: any;
@@ -287,12 +415,67 @@ export const ChatLayout: React.FC<{ onOpenHackMode: () => void }> = ({ onOpenHac
   };
 
   const startCall = async (type: 'audio' | 'video') => {
-    setActiveCall({ type, partnerName: activeInfo.title, partnerAvatar: activeInfo.avatar || userProfile?.photoURL || '', startTime: Date.now() });
+    const partnerId = activeConversation.participants?.find(id => id !== currentUser?.uid);
+    setActiveCall({
+      type,
+      partnerName: activeInfo.title,
+      partnerAvatar: activeInfo.avatar || userProfile?.photoURL || '',
+      startTime: Date.now()
+    });
+
     if (userProfile && activeConversation.id !== GLOBAL_CHAT_ID) {
       try {
         await sendMessage(activeConversation, userProfile, `Started a ${type} call 📞`, 'text');
       } catch (err) {
         console.error('Failed to broadcast call signal:', err);
+      }
+    }
+
+    if (userProfile && partnerId) {
+      try {
+        const pc = new RTCPeerConnection(ICE_SERVERS);
+        pcRef.current = pc;
+
+        pc.ontrack = (event) => {
+          const remoteVideo = document.getElementById('remote-call-video') as HTMLVideoElement;
+          if (remoteVideo && event.streams[0]) {
+            remoteVideo.srcObject = event.streams[0];
+          }
+        };
+
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true, video: type === 'video' });
+        localStreamRef.current = stream;
+        stream.getTracks().forEach(track => pc.addTrack(track, stream));
+
+        const localVideo = document.getElementById('active-call-video') as HTMLVideoElement;
+        if (localVideo) localVideo.srcObject = stream;
+
+        const offer = await pc.createOffer();
+        await pc.setLocalDescription(offer);
+
+        const callDocRef = await addDoc(collection(db, 'calls'), {
+          callerId: currentUser?.uid,
+          callerName: userProfile.displayName || 'User',
+          callerAvatar: userProfile.photoURL || '',
+          calleeId: partnerId,
+          type,
+          offer: { type: offer.type, sdp: offer.sdp },
+          status: 'ringing',
+          createdAt: Date.now()
+        });
+
+        const unsubAnswer = onSnapshot(doc(db, 'calls', callDocRef.id), async (docSnap) => {
+          const data = docSnap.data();
+          if (data?.answer && pc.signalingState === 'have-local-offer') {
+            await pc.setRemoteDescription(new RTCSessionDescription(data.answer));
+          }
+          if (data?.status === 'rejected') {
+            setActiveCall(null);
+            unsubAnswer();
+          }
+        });
+      } catch (err) {
+        console.error('Failed to start WebRTC call:', err);
       }
     }
   };
@@ -1187,8 +1370,24 @@ export const ChatLayout: React.FC<{ onOpenHackMode: () => void }> = ({ onOpenHac
             </div>
           </div>
 
-          {/* Chat Action Icons (Call/Video removed) */}
+          {/* Chat Action Icons */}
           <div className="flex items-center gap-1 sm:gap-2">
+
+            <button
+              onClick={() => startCall('audio')}
+              title="Start Voice Call"
+              className="p-1.5 rounded-lg text-slate-500 hover:text-emerald-600 dark:hover:text-emerald-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+            >
+              <Phone className="w-4 h-4" />
+            </button>
+
+            <button
+              onClick={() => startCall('video')}
+              title="Start Video Call"
+              className="p-1.5 rounded-lg text-slate-500 hover:text-indigo-600 dark:hover:text-indigo-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+            >
+              <Video className="w-4 h-4" />
+            </button>
 
             <button
               onClick={toggleTheme}
@@ -2239,12 +2438,22 @@ export const ChatLayout: React.FC<{ onOpenHackMode: () => void }> = ({ onOpenHac
             {/* Avatar or Video feed box */}
             {activeCall.type === 'video' && !callVideoOff ? (
               <div className="w-full h-64 rounded-2xl bg-slate-950 border border-slate-800 mb-6 flex flex-col items-center justify-center relative overflow-hidden">
-                <div className="absolute inset-0 flex items-center justify-center opacity-30">
-                  <Video className="w-16 h-16 text-indigo-400 animate-pulse" />
-                </div>
-                <div className="absolute bottom-3 right-3 px-3 py-1 rounded-xl bg-black/60 backdrop-blur-md text-xs font-mono text-white flex items-center gap-2">
+                <video
+                  id="active-call-video"
+                  autoPlay
+                  playsInline
+                  muted
+                  className="w-full h-full object-cover rounded-2xl bg-black"
+                />
+                <video
+                  id="remote-call-video"
+                  autoPlay
+                  playsInline
+                  className="absolute top-3 right-3 w-28 h-20 object-cover rounded-xl border-2 border-indigo-500 shadow-lg bg-black"
+                />
+                <div className="absolute bottom-3 left-3 px-3 py-1 rounded-xl bg-black/60 backdrop-blur-md text-xs font-mono text-white flex items-center gap-2">
                   <span className="w-2 h-2 rounded-full bg-emerald-500 animate-ping" />
-                  <span>Live HD Stream</span>
+                  <span>Live P2P Stream</span>
                 </div>
               </div>
             ) : (
@@ -2294,6 +2503,43 @@ export const ChatLayout: React.FC<{ onOpenHackMode: () => void }> = ({ onOpenHac
               </button>
             </div>
 
+          </div>
+        </div>
+      )}
+
+      {/* Incoming Call Notification Popup */}
+      {incomingCall && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/90 backdrop-blur-xl animate-in fade-in">
+          <div className="w-full max-w-sm rounded-3xl bg-slate-900 border border-slate-700 shadow-2xl p-6 text-center text-white relative overflow-hidden">
+            <div className="absolute inset-0 bg-emerald-600/10 animate-pulse pointer-events-none" />
+            <span className="px-3 py-1 rounded-full text-xs font-mono bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 mb-4 inline-block uppercase tracking-wider">
+              Incoming {incomingCall.type === 'video' ? 'Video' : 'Audio'} Call
+            </span>
+            <div className="relative mb-4 mx-auto w-24 h-24">
+              <img
+                src={incomingCall.callerAvatar || `https://api.dicebear.com/7.x/avataaars/svg?seed=${incomingCall.callerName}`}
+                alt={incomingCall.callerName}
+                className="w-24 h-24 rounded-full object-cover border-4 border-emerald-500/60 shadow-2xl animate-bounce"
+              />
+            </div>
+            <h3 className="text-lg font-extrabold text-white mb-1">{incomingCall.callerName}</h3>
+            <p className="text-xs text-slate-400 mb-6">is calling you on ChatPro...</p>
+            <div className="flex items-center justify-center gap-4">
+              <button
+                onClick={handleDeclineCall}
+                className="flex-1 py-3 rounded-2xl bg-red-600 hover:bg-red-500 text-white font-bold text-xs flex items-center justify-center gap-2 shadow-lg shadow-red-600/30 transition-all cursor-pointer"
+              >
+                <PhoneOff className="w-4 h-4" />
+                <span>Decline</span>
+              </button>
+              <button
+                onClick={handleAcceptCall}
+                className="flex-1 py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs flex items-center justify-center gap-2 shadow-lg shadow-emerald-600/30 transition-all cursor-pointer animate-pulse"
+              >
+                <Phone className="w-4 h-4" />
+                <span>Accept</span>
+              </button>
+            </div>
           </div>
         </div>
       )}

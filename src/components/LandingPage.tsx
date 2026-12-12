@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import { Menu, X, MessageSquare, Shield, Zap, Globe, Lock, Smartphone, ArrowRight, Github, Twitter, Disc as Discord, CheckCircle2 } from 'lucide-react';
-import { GradientASCII } from './GradientASCII';
 
 interface LandingPageProps {
   onGetStarted: () => void;
@@ -78,25 +77,10 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onGetStarted, onLogin,
 
       {/* 2. HERO SECTION */}
       <section className="relative min-h-[85vh] flex items-center justify-center px-6 lg:px-12 py-20 overflow-hidden bg-[#0A0A0A]">
-        <div className="absolute inset-0 opacity-40 pointer-events-none">
-          <GradientASCII
-            colors={['#020C1B', '#0095F6', '#2563EB', '#1E1B4B']}
-            shape="horizon"
-            characters=" .:-=+*#%@"
-            cellSize={14}
-            density={0.7}
-            glyphOpacity={0.6}
-            gradientOpacity={0.6}
-            glow={0.2}
-            flicker={0.05}
-            softness={0.7}
-            flow={0.2}
-            speed={0.25}
-            grain={0.02}
-            mouseInteraction={true}
-            clickEffect="wave"
-            intro={true}
-          />
+        <div className="absolute inset-0 pointer-events-none overflow-hidden">
+          <div className="absolute -top-32 -left-32 w-96 h-96 bg-[#0095F6]/25 rounded-full blur-[100px]" />
+          <div className="absolute top-1/2 -right-32 w-96 h-96 bg-blue-600/20 rounded-full blur-[120px]" />
+          <div className="absolute -bottom-32 left-1/4 w-96 h-96 bg-cyan-500/15 rounded-full blur-[110px]" />
         </div>
 
         <div className="max-w-7xl mx-auto w-full grid grid-cols-1 lg:grid-cols-12 gap-12 items-center relative z-10">

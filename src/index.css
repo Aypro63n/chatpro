@@ -228,11 +228,10 @@ html, body, #root {
   background: var(--bg);
   color: var(--text);
   overflow-x: hidden;
-  overscroll-behavior-y: none;
 }
 html { scroll-behavior: smooth; }
-body { max-width: 100%; }
-#root { min-height: 100dvh; }
+body { max-width: 100%; overflow-y: auto; }
+#root { min-height: 100vh; height: auto; }
 .chat-layout {
   padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
 }
@@ -584,4 +583,19 @@ html.dark .chat-layout [class*="text-[var(--text)]"] {
 .chat-layout [class*="text-indigo-300"],
 .chat-layout [class*="text-indigo-600"] {
   color: var(--chat-accent) !important;
+}
+
+/* ── Potato Mode (Low-End Device Optimization) ───────────────────────────── */
+html.potato-mode *,
+html.potato-mode *::before,
+html.potato-mode *::after {
+  animation: none !important;
+  transition: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  box-shadow: none !important;
+  transform: none !important;
+}
+html.potato-mode {
+  background: #000000 !important;
 }

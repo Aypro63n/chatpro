@@ -7,6 +7,7 @@ import { LegalPage } from "./components/LegalPage";
 import { NotFound } from "./components/NotFound";
 import LiquidGlassDemo from "./components/liquid-glass-demo";
 import { HackMode } from "./components/HackMode";
+import { PWAUpdateToast } from "./components/PWAUpdateToast";
 
 export default function App() {
   const { currentUser, loading } = useAuth();
@@ -58,6 +59,7 @@ export default function App() {
       <>
         <ChatLayout onOpenHackMode={() => setHackModeOpen(true)} />
         <HackMode open={hackModeOpen} onClose={() => setHackModeOpen(false)} />
+        <PWAUpdateToast />
       </>
     );
   }
@@ -76,6 +78,7 @@ export default function App() {
         }}
       />
       <HackMode open={hackModeOpen} onClose={() => setHackModeOpen(false)} />
+      <PWAUpdateToast />
     </>
   );
 }
