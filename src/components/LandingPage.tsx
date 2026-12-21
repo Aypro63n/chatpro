@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Menu, X, MessageSquare, Shield, Zap, Globe, Lock, Smartphone, ArrowRight, Github, Twitter, Disc as Discord, CheckCircle2, Download } from 'lucide-react';
+import { Capacitor } from '@capacitor/core';
 
 interface LandingPageProps {
   onGetStarted: () => void;
@@ -116,14 +117,16 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onGetStarted, onLogin,
                 View Live Demo
               </button>
 
-              <a
-                href="/app-debug.apk"
-                download="ChatPro.apk"
-                className="w-full sm:w-auto px-8 py-4 rounded-full text-base font-bold bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white shadow-xl shadow-emerald-600/30 transition-all hover:scale-105 cursor-pointer flex items-center justify-center gap-2"
-              >
-                <Download className="w-5 h-5" />
-                <span>Download Android APK</span>
-              </a>
+              {!Capacitor.isNativePlatform() && (
+                <a
+                  href="/app-debug.apk"
+                  download="ChatPro.apk"
+                  className="w-full sm:w-auto px-8 py-4 rounded-full text-base font-bold bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white shadow-xl shadow-emerald-600/30 transition-all hover:scale-105 cursor-pointer flex items-center justify-center gap-2"
+                >
+                  <Download className="w-5 h-5" />
+                  <span>Download Android APK</span>
+                </a>
+              )}
             </div>
 
             <div className="flex items-center justify-center lg:justify-start gap-6 pt-4 text-xs font-medium text-slate-400">

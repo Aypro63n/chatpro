@@ -1095,7 +1095,7 @@ export const ChatLayout: React.FC<{ onOpenHackMode: () => void }> = ({ onOpenHac
   };
 
   return (
-    <div className="chat-layout h-[100dvh] min-h-[100dvh] w-full flex overflow-hidden text-slate-900 dark:text-slate-100 font-sans">
+    <div className="chat-layout h-[100dvh] min-h-[100dvh] w-full flex overflow-hidden text-slate-900 dark:text-slate-100 font-sans max-w-[100vw]">
 
       {/* Network offline banner */}
       {!isOnline && (
@@ -1309,13 +1309,13 @@ export const ChatLayout: React.FC<{ onOpenHackMode: () => void }> = ({ onOpenHac
       <main className={`flex-1 flex flex-col h-full overflow-hidden bg-slate-50 dark:bg-slate-950 ${mobileView === 'sidebar' ? 'hidden md:flex' : 'flex'}`}>
 
         {/* Chat Top Header */}
-        <div className="h-14 px-4 sm:px-6 bg-white dark:bg-slate-900 border-b border-slate-200/80 dark:border-slate-800/80 flex items-center justify-between shrink-0 z-10">
+        <div className="h-14 px-4 sm:px-6 bg-white dark:bg-slate-900 border-b border-slate-200/80 dark:border-slate-800/80 flex items-center justify-between shrink-0 z-10 w-full min-w-0">
 
-          <div className="flex items-center gap-3 min-w-0">
+          <div className="flex items-center gap-3 min-w-0 flex-1">
             {/* Back button on mobile */}
             <button
               onClick={() => setMobileView('sidebar')}
-              className="md:hidden p-1.5 rounded-lg text-slate-500 hover:text-slate-900 dark:hover:text-white"
+              className="md:hidden p-1.5 shrink-0 rounded-lg text-slate-500 hover:text-slate-900 dark:hover:text-white"
             >
               <ArrowLeft className="w-5 h-5" />
             </button>
@@ -1371,12 +1371,12 @@ export const ChatLayout: React.FC<{ onOpenHackMode: () => void }> = ({ onOpenHac
           </div>
 
           {/* Chat Action Icons */}
-          <div className="flex items-center gap-1 sm:gap-2">
+          <div className="flex items-center gap-1 shrink-0">
 
             <button
               onClick={() => startCall('audio')}
               title="Start Voice Call"
-              className="p-1.5 rounded-lg text-slate-500 hover:text-emerald-600 dark:hover:text-emerald-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+              className="hidden sm:inline-flex p-1.5 rounded-lg text-slate-500 hover:text-emerald-600 dark:hover:text-emerald-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
             >
               <Phone className="w-4 h-4" />
             </button>
@@ -1384,7 +1384,7 @@ export const ChatLayout: React.FC<{ onOpenHackMode: () => void }> = ({ onOpenHac
             <button
               onClick={() => startCall('video')}
               title="Start Video Call"
-              className="p-1.5 rounded-lg text-slate-500 hover:text-indigo-600 dark:hover:text-indigo-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+              className="hidden sm:inline-flex p-1.5 rounded-lg text-slate-500 hover:text-indigo-600 dark:hover:text-indigo-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
             >
               <Video className="w-4 h-4" />
             </button>
@@ -1557,7 +1557,7 @@ export const ChatLayout: React.FC<{ onOpenHackMode: () => void }> = ({ onOpenHac
                       </span>
                     )}
 
-                    <div className={`flex items-end gap-2 max-w-[85%] sm:max-w-[75%] ${isMe ? 'flex-row-reverse' : 'flex-row'}`}>
+                    <div className={`flex items-end gap-2 max-w-[82vw] sm:max-w-[75%] min-w-0 ${isMe ? 'flex-row-reverse' : 'flex-row'}`}>
 
                       {/* Avatar shown only on last message in group for other users */}
                       {!isMe && (
@@ -1615,13 +1615,13 @@ export const ChatLayout: React.FC<{ onOpenHackMode: () => void }> = ({ onOpenHac
                               {/* Image Type */}
                               {msg.type === 'image' && msg.mediaUrl && (
                                 <div
-                                  className="mb-2 rounded-xl overflow-hidden cursor-pointer"
+                                  className="mb-2 rounded-xl overflow-hidden cursor-pointer w-full max-w-full"
                                   onClick={() => setMediaViewer({ url: msg.mediaUrl!, type: 'image', fileName: msg.fileName || 'image' })}
                                 >
                                   <img
                                     src={msg.mediaUrl}
                                     alt={msg.fileName || 'Photo'}
-                                    className="max-w-[260px] sm:max-w-xs max-h-56 w-full h-auto rounded-xl object-cover hover:scale-102 transition-transform"
+                                    className="max-w-full h-auto rounded-xl object-contain hover:scale-102 transition-transform"
                                   />
                                 </div>
                               )}
@@ -1821,12 +1821,12 @@ export const ChatLayout: React.FC<{ onOpenHackMode: () => void }> = ({ onOpenHac
 
                         {/* Quick Emoji Reaction Popup */}
                         {showEmojiPicker === msg.id && (
-                          <div className="absolute bottom-full right-0 mb-2 p-1.5 rounded-2xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-xl flex items-center gap-1 z-20 animate-in fade-in">
+                          <div className="absolute bottom-full right-0 mb-2 p-1.5 rounded-2xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-xl flex items-center gap-1 z-20 animate-in fade-in max-w-[90vw] overflow-x-auto">
                             {['❤️', '👍', '🔥', '😂', '🎉', '😮', '🙏'].map((emoji) => (
                               <button
                                 key={emoji}
                                 onClick={() => handleReact(msg, emoji)}
-                                className="p-1 hover:scale-125 transition-transform text-sm cursor-pointer"
+                                className="p-1 hover:scale-125 transition-transform text-sm cursor-pointer shrink-0"
                               >
                                 {emoji}
                               </button>
@@ -1933,7 +1933,7 @@ export const ChatLayout: React.FC<{ onOpenHackMode: () => void }> = ({ onOpenHac
                   </div>
                 </div>
               )}
-              <form onSubmit={handleSendMessage} className="flex items-center gap-3 px-4 py-3 bg-white dark:bg-[#1F2C33]">
+              <form onSubmit={handleSendMessage} className="flex items-center gap-2 sm:gap-3 px-3 sm:px-4 py-2 sm:py-3 bg-white dark:bg-[#1F2C33] sticky bottom-0 w-full mb-[env(safe-area-inset-bottom)]">
 
               {/* File Attachment Input (hidden) */}
               <input
